@@ -1,5 +1,3 @@
-package model;
-
 public class Book extends Product {
     private String author;
     public Book(String id, String name, double price, int stock, String author) {
@@ -21,19 +19,25 @@ public class Book extends Product {
             System.out.println("Lỗi: Tên tác giả không được để trống. Giữ nguyên tác giả cũ: " + this.author);
         }
     }
+//
+//    @Override
+//    public String getDescription() {
+//        return getName() + " — tác giả: " + author;
+//    }
+//    @Override
+//    public double shippingFee(int quantity) {
+//        if (quantity <= 0) {
+//            System.out.println("Lỗi: Số lượng yêu cầu không hợp lệ.");
+//            return 0;
+//        }
+//        return 5000 * quantity;
+//    }
 
     @Override
-    public String getDescription() {
-        return getName() + " — tác giả: " + author;
+    public boolean isExpensive() {
+        return getPrice() > 20000;
     }
-    @Override
-    public double shippingFee(int quantity) {
-        if (quantity <= 0) {
-            System.out.println("Lỗi: Số lượng yêu cầu không hợp lệ.");
-            return 0;
-        }
-        return 5000 * quantity;
-    }
+
     @Override
     public String toString() {
         return super.toString() + " | Tác giả: " + author;

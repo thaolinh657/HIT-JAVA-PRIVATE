@@ -1,6 +1,4 @@
-package model;
-
-public class Product {
+public abstract class Product {
     private final String id;
     private String name;
     private double price;
@@ -60,42 +58,43 @@ public class Product {
             System.out.println("Lỗi: Giá cập nhật phải là số dương. Vẫn giữ nguyên giá cũ: " + this.price);
         }
     }
-
+    public abstract boolean isExpensive();
     @Override
     public String toString() {
         return getId() + "|" + getName() + "|" + getPrice() + "| tồn: " + getStock();
     }
 
-    public String getDescription() {
-        return name;
-    }
+//    public String getDescription() {
+//        return name;
+//    }
 
-    public double shippingFee(int quantity) {
-        if (quantity <= 0) {
-            System.out.println("Lỗi: Số lượng yêu cầu không hợp lệ.");
-            return 0; // Trả về 0 phí vận chuyển nếu số lượng sai
-        }
-        return 10000 * quantity;
-    }
+//    public double shippingFee(int quantity) {
+//        if (quantity <= 0) {
+//            System.out.println("Lỗi: Số lượng yêu cầu không hợp lệ.");
+//            return 0; // Trả về 0 phí vận chuyển nếu số lượng sai
+//        }
+//        return 10000 * quantity;
+//    }
+//
+//    public void decreaseStock(int amount) {
+//        if (amount > 0) {
+//            if (this.stock >= amount) {
+//                this.stock -= amount;
+//            } else {
+//                System.out.println("Lỗi: Không đủ hàng trong kho. Tồn kho hiện tại chỉ còn " + this.stock);
+//            }
+//        } else {
+//            System.out.println("Lỗi: Số lượng giảm phải lớn hơn 0.");
+//        }
+//    }
+//
+//    public void increaseStock(int amount) {
+//        if (amount > 0) {
+//            this.stock += amount;
+//            System.out.println("Số lượng hàng tồn kho sau khi nhập: " + this.stock);
+//        } else {
+//            System.out.println("Lỗi: Số lượng nhập phải lớn hơn 0.");
+//        }
+//    }
 
-    public void decreaseStock(int amount) {
-        if (amount > 0) {
-            if (this.stock >= amount) {
-                this.stock -= amount;
-            } else {
-                System.out.println("Lỗi: Không đủ hàng trong kho. Tồn kho hiện tại chỉ còn " + this.stock);
-            }
-        } else {
-            System.out.println("Lỗi: Số lượng giảm phải lớn hơn 0.");
-        }
-    }
-
-    public void increaseStock(int amount) {
-        if (amount > 0) {
-            this.stock += amount;
-            System.out.println("Số lượng hàng tồn kho sau khi nhập: " + this.stock);
-        } else {
-            System.out.println("Lỗi: Số lượng nhập phải lớn hơn 0.");
-        }
-    }
 }
