@@ -6,7 +6,7 @@ public class HITShop {
         ProductService productService = new ProductServiceImpl();
         OrderService orderService = new OrderServiceImpl();
 
-        int choice;
+        int choice = -1;
         do {
             System.out.println("\n===== HITSHOP - QUẢN LÝ ĐƠN HÀNG =====");
             System.out.println("1. Thêm đơn hàng");
@@ -17,11 +17,22 @@ public class HITShop {
             System.out.println("6. Thanh toán đơn hàng");
             System.out.println("0. Thoát");
             System.out.print("Chọn chức năng: ");
-            choice = Integer.parseInt(scanner.nextLine());
+
+            try {
+                choice = Integer.parseInt(scanner.nextLine().trim());
+            } catch (NumberFormatException e) {
+                choice = -1;
+                System.out.println("Lựa chọn phải là số nguyên.");
+                continue;
+            }
 
             switch (choice) {
                 case 1:
-                    addNewOrder(scanner, productService, orderService);
+                    try {
+                        addNewOrder(scanner, productService, orderService);
+                    } catch (RuntimeException e) {
+                        System.out.println(e.getMessage());
+                    }
                     break;
                 case 2:
                     orderService.printOrders();
@@ -29,12 +40,20 @@ public class HITShop {
                 case 3:
                     System.out.print("Nhập ID đơn hàng cần sửa: ");
                     String updateId = scanner.nextLine();
-                    orderService.updateOrder(updateId);
+                    try {
+                        orderService.updateOrder(updateId);
+                    } catch (RuntimeException e) {
+                        System.out.println(e.getMessage());
+                    }
                     break;
                 case 4:
                     System.out.print("Nhập ID đơn hàng cần xóa: ");
                     String deleteId = scanner.nextLine();
-                    orderService.deleteOrder(deleteId);
+                    try {
+                        orderService.deleteOrder(deleteId);
+                    } catch (RuntimeException e) {
+                        System.out.println(e.getMessage());
+                    }
                     break;
                 case 5:
                     checkProductPrice(scanner, productService);
@@ -46,7 +65,7 @@ public class HITShop {
                     System.out.println("Đã thoát chương trình HitShop.");
                     break;
                 default:
-                    System.out.println("Lựa chọn không hợp lệ!");
+                    System.out.println("Lựa chọn không hợp lệ.");
             }
         } while (choice != 0);
 
@@ -65,17 +84,17 @@ public class HITShop {
         String customerPhone = scanner.nextLine();
         Customer customer = new Customer(customerId, customerName, customerPhone);
 
-        System.out.println("Chọn loại sản phẩm (1. Thông thường | 2. Sách | 3. Bánh): ");
-        int type = Integer.parseInt(scanner.nextLine());
+        System.out.print("Chọn loại sản phẩm (1. Thông thường | 2. Sách | 3. Bánh): ");
+        int type = Integer.parseInt(scanner.nextLine().trim());
 
         System.out.print("Nhập ID sản phẩm: ");
         String productId = scanner.nextLine();
         System.out.print("Nhập tên sản phẩm: ");
         String productName = scanner.nextLine();
         System.out.print("Nhập giá sản phẩm: ");
-        double price = Double.parseDouble(scanner.nextLine());
+        double price = Double.parseDouble(scanner.nextLine().trim());
         System.out.print("Nhập số lượng tồn kho: ");
-        int stock = Integer.parseInt(scanner.nextLine());
+        int stock = Integer.parseInt(scanner.nextLine().trim());
 
         Product product;
         if (type == 2) {
@@ -91,7 +110,7 @@ public class HITShop {
         }
 
         System.out.print("Nhập số lượng mua: ");
-        int quantity = Integer.parseInt(scanner.nextLine());
+        int quantity = Integer.parseInt(scanner.nextLine().trim());
 
         productService.addProduct(product);
         Order order = new Order(orderId, customer, product, quantity);
@@ -101,17 +120,15 @@ public class HITShop {
     private static void checkProductPrice(Scanner scanner, ProductService productService) {
         System.out.print("Nhập ID sản phẩm cần kiểm tra: ");
         String productId = scanner.nextLine();
-        Product product = productService.findById(productId);
-
-        if (product == null) {
-            System.out.println("Không tìm thấy sản phẩm có ID: " + productId);
-            return;
-        }
-
-        if (product.isExpensive()) {
-            System.out.println("Sản phẩm \"" + product.getName() + "\" là ĐẮT.");
-        } else {
-            System.out.println("Sản phẩm \"" + product.getName() + "\" là KHÔNG ĐẮT.");
+        try {
+            Product product = productService.findById(productId);
+            if (product.isExpensive()) {
+                System.out.println("Sản phẩm \"" + product.getName() + "\" là ĐẮT.");
+            } else {
+                System.out.println("Sản phẩm \"" + product.getName() + "\" là KHÔNG ĐẮT.");
+            }
+        } catch (RuntimeException e) {
+            System.out.println(e.getMessage());
         }
     }
 
@@ -123,7 +140,7 @@ public class HITShop {
         System.out.println("1. MoMo");
         System.out.println("2. HITBank");
         System.out.print("Lựa chọn: ");
-        int method = Integer.parseInt(scanner.nextLine());
+        int method = Integer.parseInt(scanner.nextLine().trim());
 
         PaymentService paymentService;
         if (method == 1) {
@@ -131,7 +148,7 @@ public class HITShop {
         } else if (method == 2) {
             paymentService = new BankPaymentService();
         } else {
-            System.out.println("Phương thức thanh toán không hợp lệ!");
+            System.out.println("Phương thức thanh toán không hợp lệ.");
             return;
         }
 

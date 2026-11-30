@@ -13,7 +13,12 @@ public class ProductServiceImpl implements ProductService {
     public Product findById(String id) {
         for (Product product : products) {
             if (product.getId().equalsIgnoreCase(id)) {
-                return product;
+                try{
+                    return product;
+                }catch(Exception e){
+                    System.out.println("Khong tim thay san pham");
+                }
+
             }
         }
         return null;
