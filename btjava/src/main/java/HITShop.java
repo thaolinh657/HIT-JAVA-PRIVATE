@@ -1,11 +1,14 @@
+import java.sql.SQLException;
 import java.util.Scanner;
 
 public class HITShop {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        ProductService productService = new ProductServiceImpl();
-        OrderService orderService = new OrderServiceImpl();
+    public static CustomerDAO customerDAO = new CustomerDAO();
+    public static ProductDAO productDAO = new ProductDAO();
+    public static ProductService productService = new ProductServiceImpl();
+    public static OrderService orderService = new OrderServiceImpl();
+    private static final Scanner scanner = new Scanner(System.in);
 
+    public static void main(String[] args) {
         int choice = -1;
         do {
             System.out.println("\n===== HITSHOP - QUẢN LÝ ĐƠN HÀNG =====");
@@ -29,21 +32,29 @@ public class HITShop {
             switch (choice) {
                 case 1:
                     try {
-                        addNewOrder(scanner, productService, orderService);
+                        addNewOrder();
+                    } catch (SQLException e) {
+                        System.out.println("Lỗi cơ sở dữ liệu khi thêm đơn hàng: " + e.getMessage());
                     } catch (RuntimeException e) {
-                        System.out.println(e.getMessage());
+                        System.out.println("Lỗi dữ liệu: " + e.getMessage());
                     }
                     break;
                 case 2:
-                    orderService.printOrders();
+                    try {
+                        orderService.printOrders();
+                    } catch (SQLException e) {
+                        System.out.println("Lỗi cơ sở dữ liệu khi đọc danh sách đơn hàng: " + e.getMessage());
+                    }
                     break;
                 case 3:
                     System.out.print("Nhập ID đơn hàng cần sửa: ");
                     String updateId = scanner.nextLine();
                     try {
                         orderService.updateOrder(updateId);
+                    } catch (SQLException e) {
+                        System.out.println("Lỗi cơ sở dữ liệu khi sửa đơn hàng: " + e.getMessage());
                     } catch (RuntimeException e) {
-                        System.out.println(e.getMessage());
+                        System.out.println("Lỗi dữ liệu: " + e.getMessage());
                     }
                     break;
                 case 4:
@@ -51,15 +62,21 @@ public class HITShop {
                     String deleteId = scanner.nextLine();
                     try {
                         orderService.deleteOrder(deleteId);
+                    } catch (SQLException e) {
+                        System.out.println("Lỗi cơ sở dữ liệu khi xóa đơn hàng: " + e.getMessage());
                     } catch (RuntimeException e) {
                         System.out.println(e.getMessage());
                     }
                     break;
                 case 5:
-                    checkProductPrice(scanner, productService);
+                    checkProductPrice();
                     break;
                 case 6:
-                    payOrder(scanner);
+                    try {
+                        payOrder();
+                    } catch (RuntimeException e) {
+                        System.out.println(e.getMessage());
+                    }
                     break;
                 case 0:
                     System.out.println("Đã thoát chương trình HitShop.");
@@ -72,18 +89,90 @@ public class HITShop {
         scanner.close();
     }
 
-    private static void addNewOrder(Scanner scanner, ProductService productService, OrderService orderService) {
+    private static void addNewOrder() throws SQLException {
         System.out.print("Nhập ID đơn hàng: ");
         String orderId = scanner.nextLine();
 
+        // 1. Nhập và kiểm tra khách hàng
+        Customer customer = inputOrGetExistingCustomer();
+
+        // 2. Nhập và kiểm tra sản phẩm
+        Product product = inputOrGetExistingProduct();
+
+        // 3. Nhập số lượng và tạo Order để kiểm tra dữ liệu hợp lệ
+        System.out.print("Nhập số lượng mua: ");
+        int quantity = Integer.parseInt(scanner.nextLine().trim());
+        Order order = new Order(orderId, customer, product, quantity);
+
+        // 4. Lưu khách hàng / sản phẩm mới (nếu chưa tồn tại trong DB)
+        if (customerDAO.findById(customer.getId()) == null) {
+            customerDAO.addCustomer(customer);
+        }
+        if (productDAO.findById(product.getId()) == null) {
+            productService.addProduct(product);
+        }
+
+        // 5. Lưu đơn hàng vào DB
+        orderService.addOrder(order);
+    }
+
+    public static void updateOrderDetails(Order orderUpdate) throws SQLException {
+        System.out.println("Chọn thông tin cần sửa:");
+        System.out.println("1. Sửa ID đơn hàng");
+        System.out.println("2. Sửa thông tin khách hàng");
+        System.out.println("3. Sửa thông tin sản phẩm");
+        System.out.println("4. Sửa số lượng");
+        System.out.print("Lựa chọn: ");
+        int subChoice = Integer.parseInt(scanner.nextLine().trim());
+
+        switch (subChoice) {
+            case 1:
+                System.out.print("Nhập ID đơn hàng mới: ");
+                String newOrderId = scanner.nextLine();
+                orderUpdate.setId(newOrderId);
+                break;
+            case 2:
+                Customer customer = inputOrGetExistingCustomer();
+                if (customerDAO.findById(customer.getId()) == null) {
+                    customerDAO.addCustomer(customer);
+                }
+                orderUpdate.setCustomer(customer);
+                break;
+            case 3:
+                Product product = inputOrGetExistingProduct();
+                if (productDAO.findById(product.getId()) == null) {
+                    productService.addProduct(product);
+                }
+                orderUpdate.setProduct(product);
+                break;
+            case 4:
+                System.out.print("Nhập số lượng mới: ");
+                int newQuantity = Integer.parseInt(scanner.nextLine().trim());
+                orderUpdate.setQuantity(newQuantity);
+                break;
+            default:
+                throw new IllegalArgumentException("Lựa chọn sửa không hợp lệ.");
+        }
+    }
+
+    private static Customer inputOrGetExistingCustomer() throws SQLException {
         System.out.print("Nhập ID khách hàng: ");
         String customerId = scanner.nextLine();
         System.out.print("Nhập tên khách hàng: ");
         String customerName = scanner.nextLine();
         System.out.print("Nhập SĐT khách hàng: ");
         String customerPhone = scanner.nextLine();
-        Customer customer = new Customer(customerId, customerName, customerPhone);
 
+        Customer inputCustomer = new Customer(customerId, customerName, customerPhone);
+        Customer existingCustomer = customerDAO.findById(customerId);
+        if (existingCustomer != null) {
+            System.out.println("Khách hàng với ID '" + customerId + "' đã tồn tại. Sử dụng thông tin đã lưu trong database.");
+            return existingCustomer;
+        }
+        return inputCustomer;
+    }
+
+    private static Product inputOrGetExistingProduct() throws SQLException {
         System.out.print("Chọn loại sản phẩm (1. Thông thường | 2. Sách | 3. Bánh): ");
         int type = Integer.parseInt(scanner.nextLine().trim());
 
@@ -96,28 +185,28 @@ public class HITShop {
         System.out.print("Nhập số lượng tồn kho: ");
         int stock = Integer.parseInt(scanner.nextLine().trim());
 
-        Product product;
+        Product inputProduct;
         if (type == 2) {
             System.out.print("Nhập tác giả: ");
             String author = scanner.nextLine();
-            product = new Book(productId, productName, price, stock, author);
+            inputProduct = new Book(productId, productName, price, stock, author);
         } else if (type == 3) {
             System.out.print("Nhập thương hiệu: ");
             String brand = scanner.nextLine();
-            product = new Cake(productId, productName, price, stock, brand);
+            inputProduct = new Cake(productId, productName, price, stock, brand);
         } else {
-            product = new GeneralProduct(productId, productName, price, stock);
+            inputProduct = new GeneralProduct(productId, productName, price, stock);
         }
 
-        System.out.print("Nhập số lượng mua: ");
-        int quantity = Integer.parseInt(scanner.nextLine().trim());
-
-        productService.addProduct(product);
-        Order order = new Order(orderId, customer, product, quantity);
-        orderService.addOrder(order);
+        Product existingProduct = productDAO.findById(productId);
+        if (existingProduct != null) {
+            System.out.println("Sản phẩm với ID '" + productId + "' đã tồn tại. Sử dụng thông tin đã lưu trong database.");
+            return existingProduct;
+        }
+        return inputProduct;
     }
 
-    private static void checkProductPrice(Scanner scanner, ProductService productService) {
+    private static void checkProductPrice() {
         System.out.print("Nhập ID sản phẩm cần kiểm tra: ");
         String productId = scanner.nextLine();
         try {
@@ -127,12 +216,14 @@ public class HITShop {
             } else {
                 System.out.println("Sản phẩm \"" + product.getName() + "\" là KHÔNG ĐẮT.");
             }
+        } catch (SQLException e) {
+            System.out.println("Lỗi cơ sở dữ liệu khi kiểm tra sản phẩm: " + e.getMessage());
         } catch (RuntimeException e) {
             System.out.println(e.getMessage());
         }
     }
 
-    private static void payOrder(Scanner scanner) {
+    private static void payOrder() {
         System.out.print("Nhập ID đơn hàng cần thanh toán: ");
         String orderId = scanner.nextLine();
 

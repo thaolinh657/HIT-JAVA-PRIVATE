@@ -1,31 +1,29 @@
-import java.util.ArrayList;
+import java.sql.SQLException;
 import java.util.List;
 
 public class ProductServiceImpl implements ProductService {
-    private final List<Product> products = new ArrayList<>();
+    private final ProductDAO productDAO = new ProductDAO();
 
     @Override
-    public void addProduct(Product product) {
-        products.add(product);
-    }
-
-    @Override
-    public Product findById(String id) {
-        for (Product product : products) {
-            if (product.getId().equalsIgnoreCase(id)) {
-                try{
-                    return product;
-                }catch(Exception e){
-                    System.out.println("Khong tim thay san pham");
-                }
-
-            }
+    public void addProduct(Product product) throws SQLException {
+        if (product == null) {
+            throw new IllegalArgumentException("Sản phẩm không được null!");
         }
-        return null;
+        productDAO.addProduct(product);
     }
 
     @Override
-    public void printProducts() {
+    public Product findById(String id) throws SQLException {
+        Product product = productDAO.findById(id);
+        if (product == null) {
+            throw new IllegalArgumentException("Không tìm thấy sản phẩm!");
+        }
+        return product;
+    }
+
+    @Override
+    public void printProducts() throws SQLException {
+        List<Product> products = productDAO.findAll();
         if (products.isEmpty()) {
             System.out.println("Danh sách sản phẩm trống.");
             return;
